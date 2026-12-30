@@ -147,7 +147,7 @@ final class RawSocket implements Transport
 }
 
 /**
- * Hilfsprogramm unter Windows (Quelltext im Ordner `helper`), sendet und empfängt über Npcap.
+ * Hilfsprogramm unter Windows (Quelltext im Ordner `.helper`), sendet und empfängt über Npcap.
  * Es läuft nur für die Dauer einer Abfrage und prüft jedes Paket gegen dieselbe Liste wie der Encoder.
  * Ablauf: Beim Start eine Zeile `READY` oder `ERROR <Kennwort>`, danach je Anfrage eine Zeile
  * `<Wartezeit> <Paket hex>` und als Antwort die Pakete (hex), abgeschlossen mit `.`.
@@ -157,9 +157,9 @@ final class RawSocket implements Transport
  * - Grund: Die Adapter sprechen nur auf Ethernet-Ebene (EtherType 0x88E1, ohne IP). PHP kann unter Windows keine rohen
  *   Ethernet-Pakete senden, und Symcon bietet dafür keine IO-Instanz.
  * - Nur unter Windows. Unter Linux sendet PHP selbst (Klasse RawSocket), dort wird kein Programm gestartet.
- * - Der vollständige Quelltext liegt im Ordner `helper` (Rust, ohne fremde Bibliotheken), gebaut mit `cargo build --release`.
+ * - Der vollständige Quelltext liegt im Ordner `.helper` (Rust, ohne fremde Bibliotheken), gebaut mit `cargo build --release`.
  * - Es greift auf keine Dateien und keine Internetverbindung zu. Es lädt nur `wpcap.dll` des vom Nutzer installierten
- *   Treibers Npcap und sendet nur die Pakete seiner festen Liste (`helper/src/frame.rs`).
+ *   Treibers Npcap und sendet nur die Pakete seiner festen Liste (`.helper/src/frame.rs`).
  * - Es läuft ohne Shell und endet mit der Abfrage. Der einzige Parameter ist die Schnittstelle, die vorher gegen die
  *   Liste der vorhandenen Schnittstellen geprüft wird.
  */

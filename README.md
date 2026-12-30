@@ -70,7 +70,7 @@ Die Verwaltungspakete laufen direkt auf Ethernet-Ebene, ohne IP. Das Symcon-Syst
 - Powerline-Adapter mit Qualcomm-Atheros-Chip (HomePlug AV bzw. AV2). Getestet mit TP-Link TL-PA803P (QCA7550).
 
 > [!NOTE]
-> PHP kann unter Windows keine rohen Ethernet-Pakete senden. Die Library bringt dafür ein kleines Hilfsprogramm mit (`libs/bin/homeplugav-helper.exe`, Quelltext im Ordner `helper`). Es läuft nur während einer Abfrage und sendet nur dieselben Pakete wie die Library selbst. Unter macOS kann die IO-Instanz nicht senden, sie meldet das als Status.
+> PHP kann unter Windows keine rohen Ethernet-Pakete senden. Die Library bringt dafür ein kleines Hilfsprogramm mit (`libs/bin/homeplugav-helper.exe`, Quelltext im Ordner `.helper`). Es läuft nur während einer Abfrage und sendet nur dieselben Pakete wie die Library selbst. Unter macOS kann die IO-Instanz nicht senden, sie meldet das als Status.
 
 ## 3. Software-Installation
 
@@ -127,4 +127,4 @@ Wunschliste:
 
 ## 7. Rechtliche Hinweise
 
-Diese Library steht in keiner Verbindung zu Qualcomm Technologies, Inc. oder TP-Link Systems Inc. und wird von diesen weder unterstützt noch geprüft. Die Kenntnis des Protokolls stammt aus den frei verfügbaren [open-plc-utils](https://github.com/qca/open-plc-utils) von Qualcomm Atheros; daraus wurde nur die Tabelle der Chip-Kennungen übernommen (Copyright (c) 2013 Qualcomm Atheros, Inc., BSD-3-Clause-Clear). Alle genannten Marken gehören ihren jeweiligen Inhabern und dienen nur zur Bezeichnung kompatibler Geräte.
+Diese Library steht in keiner Verbindung zu Qualcomm Technologies, Inc. oder TP-Link Systems Inc. und wird von diesen weder unterstützt noch geprüft. Die Kenntnis des Protokolls stammt aus den frei verfügbaren [open-plc-utils](https://github.com/qca/open-plc-utils) von Qualcomm Atheros; daraus wurde nur die Tabelle der Chip-Kennungen übernommen (Copyright (c) 2013 Qualcomm Atheros, Inc., BSD-3-Clause-Clear, [Lizenztext](libs/LICENSE-open-plc-utils.txt)). Alle genannten Marken gehören ihren jeweiligen Inhabern und dienen nur zur Bezeichnung kompatibler Geräte.

@@ -25,7 +25,7 @@ class HelperProcessTest extends TestCase
      */
     public function testHelperAllowsSameRequestsAsEncoder(): void
     {
-        $Source = (string) file_get_contents(__DIR__ . '/../helper/src/frame.rs');
+        $Source = (string) file_get_contents(__DIR__ . '/../.helper/src/frame.rs');
         preg_match('/const ALLOWED.*?= \[(.*?)\n\];/s', $Source, $Match);
         preg_match_all('/&\[([^\]]*)\]/', $Match[1], $Heads);
         $Helper = array_map(fn (string $Head): string => implode('', array_map(fn (string $Byte): string => chr((int) intval(trim($Byte), 0)), explode(',', $Head))), $Heads[1]);

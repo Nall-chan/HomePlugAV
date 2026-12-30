@@ -18,7 +18,7 @@ declare(strict_types=1);
  * (https://github.com/qca/open-plc-utils, Stand 5e02957), es wurde kein Code übernommen.
  * Die Fundstellen stehen an den Klassen und in PROTOKOLL.md.
  * Die Tabelle der Chip-Kennungen (Chip::Names) stammt aus plc/chipset.c,
- * Copyright (c) 2013 Qualcomm Atheros, Inc., BSD-3-Clause-Clear.
+ * Copyright (c) 2013 Qualcomm Atheros, Inc., BSD-3-Clause-Clear, Lizenztext in LICENSE-open-plc-utils.txt.
  */
 
 namespace HomePlugAV;
