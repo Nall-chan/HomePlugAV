@@ -76,6 +76,8 @@ Die Verwaltungspakete laufen direkt auf Ethernet-Ebene, ohne IP. Das Symcon-Syst
 
 Über den Module Store das Modul `HomePlug AV` installieren.
 
+![Module Store](imgs/install.png)
+
 ## 4. Enthaltene Module
 
 ### [HomePlug AV IO](HomePlug%20AV%20IO/README.md)
