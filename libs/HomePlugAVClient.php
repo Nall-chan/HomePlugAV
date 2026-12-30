@@ -272,19 +272,49 @@ final class NetworkInterfaces
     }
 
     /**
-     * Öffnet den Sendeweg des Systems. Dabei wird noch nichts gesendet.
+     * Öffnet den Sendeweg über die Schnittstelle mit dieser MAC. Dabei wird noch nichts gesendet.
      *
      * @throws TransportException
      */
-    public static function Open(string $Interface): Transport
+    public static function Open(string $Mac): Transport
     {
+        $Interface = self::ByMac(self::All())[$Mac]['Key'] ?? throw new TransportException(TransportException::InterfaceMissing);
         return HelperProcess::IsSupported() ? new HelperProcess($Interface) : new RawSocket($Interface);
+    }
+
+    /**
+     * Fasst Schnittstellen mit gleicher MAC zusammen (z. B. `eth0` und das VLAN `eth0.10`).
+     * Gesendet wird über die echte Netzwerkkarte, sonst über die erste Schnittstelle.
+     *
+     * @param array<string, array{Mac: string, Name: string, Physical: bool}> $Interfaces Schnittstellen aus All()
+     *
+     * @return array<string, array{Key: string, Name: string}> MAC => Schnittstelle, Name nennt alle Schnittstellen
+     */
+    public static function ByMac(array $Interfaces): array
+    {
+        $Result = [];
+        $Physical = [];
+        foreach ($Interfaces as $Key => $Info) {
+            $Mac = $Info['Mac'];
+            if (!isset($Result[$Mac])) {
+                $Result[$Mac] = ['Key' => (string) $Key, 'Name' => $Info['Name']];
+                $Physical[$Mac] = $Info['Physical'];
+                continue;
+            }
+            $Result[$Mac]['Name'] .= ', ' . $Info['Name'];
+            if ($Info['Physical'] && !$Physical[$Mac]) {
+                $Result[$Mac]['Key'] = (string) $Key;
+                $Physical[$Mac] = true;
+            }
+        }
+        return $Result;
     }
 
     /**
      * Schnittstellen mit eigener MAC. Der Schlüssel ist unter Linux der Name (`eth0`), unter Windows die GUID.
      *
-     * @return array<string, array{Mac: string, Name: string}> Name ist der Text für die Anzeige
+     * @return array<string, array{Mac: string, Name: string, Physical: bool}> Name ist der Text für die Anzeige,
+     *                                                                         Physical: echte Netzwerkkarte (nur unter Linux erkennbar)
      */
     public static function All(): array
     {
@@ -304,6 +334,8 @@ final class NetworkInterfaces
                 // Grund: net_get_interfaces() liefert unter Linux keine MAC (geprüft mit PHP 8.5.14). Ohne sie fehlt den
                 // Paketen die Absenderadresse, und die Adapter können nicht antworten.
                 // <Name> stammt aus net_get_interfaces(), nicht aus einer Eingabe.
+                // Weiter unten wird aus demselben Grund nur geprüft, ob es `/sys/class/net/<Name>/device` gibt: Das haben nur
+                // echte Netzwerkkarten. Teilen sich mehrere Schnittstellen eine MAC (VLAN, Bridge), wird die echte benutzt.
                 $File = '/sys/class/net/' . $Key . '/address';
                 $Mac = @is_readable($File) ? trim((string) @file_get_contents($File)) : '';
             }
@@ -311,7 +343,8 @@ final class NetworkInterfaces
             if (preg_match('/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/', $Mac) && ($Mac !== Ethernet::NoAddress)) {
                 // Nur ASCII übernehmen: Die Beschreibung des Treibers ist nicht sicher UTF-8
                 $Name = trim((string) preg_replace('/[^\x20-\x7E]/', '', (string) ($Info['description'] ?? '')));
-                $Result[$Key] = ['Mac' => $Mac, 'Name' => ($Name === '') ? $Key : $Name];
+                $Physical = (PHP_OS_FAMILY === 'Linux') && @file_exists('/sys/class/net/' . $Key . '/device');
+                $Result[$Key] = ['Mac' => $Mac, 'Name' => ($Name === '') ? $Key : $Name, 'Physical' => $Physical];
             }
         }
         ksort($Result);

@@ -35,6 +35,8 @@ use HomePlugAV\TransportException;
  * @property array $Cache    gemerkte Werte je Adapter (Fassung der Nachricht, Firmware, Ports)
  * @property array $Snapshot letztes Abbild aller Adapter
  * @property int   $LastScan Zeitpunkt der letzten Abfrage
+ * @property int   $FailCount Abfragen in Folge, bei denen kein Adapter geantwortet hat
+ * @property string $FailMac  MAC der Schnittstelle, zu der FailCount gehört
  */
 class HomePlugAVIO extends IPSModuleStrict
 {
@@ -59,6 +61,29 @@ class HomePlugAVIO extends IPSModuleStrict
         $this->Cache = [];
         $this->Snapshot = [];
         $this->LastScan = 0;
+        $this->FailCount = 0;
+        $this->FailMac = '';
+    }
+
+    /**
+     * Interne Funktion des SDK.
+     * Version 1.00 hat den Namen (Linux) bzw. die GUID (Windows) der Schnittstelle gespeichert, jetzt ist es die MAC.
+     * Gibt es die Schnittstelle gerade nicht, bleibt der alte Wert stehen und die Instanz meldet sie als fehlend.
+     */
+    public function Migrate(string $JSONData): string
+    {
+        // Als Objekt lesen, damit leere Objekte beim Schreiben Objekte bleiben
+        $Data = json_decode($JSONData);
+        $Interface = (string) ($Data->configuration->{IOProperty::NetworkInterface} ?? '');
+        if ($Interface === '') {
+            return '';
+        }
+        $Mac = NetworkInterfaces::All()[$Interface]['Mac'] ?? '';
+        if ($Mac === '') {
+            return '';
+        }
+        $Data->configuration->{IOProperty::NetworkInterface} = $Mac;
+        return (string) json_encode($Data);
     }
 
     public function ApplyChanges(): void
@@ -75,8 +100,12 @@ class HomePlugAVIO extends IPSModuleStrict
         if (!is_int($this->LastScan)) {
             $this->LastScan = 0;
         }
-        $Interface = $this->ReadPropertyString(IOProperty::NetworkInterface);
-        $this->SetSummary(NetworkInterfaces::All()[$Interface]['Name'] ?? $Interface);
+        $Interface = $this->InterfaceMac();
+        if (!is_int($this->FailCount) || ($this->FailMac !== $Interface)) {
+            $this->FailCount = 0;
+            $this->FailMac = $Interface;
+        }
+        $this->SetSummary(NetworkInterfaces::ByMac(NetworkInterfaces::All())[$Interface]['Name'] ?? $Interface);
         $this->SetTimerInterval(IOProperty::Scan, 0);
         if (!NetworkInterfaces::IsSupported()) {
             $this->SetStatus(IOStatus::NotSupported);
@@ -99,7 +128,8 @@ class HomePlugAVIO extends IPSModuleStrict
             });
             return;
         }
-        $this->SetStatus(IS_ACTIVE);
+        // Der Fehler bleibt stehen, bis wieder ein Adapter antwortet (Symcon übernimmt die Einstellungen bei Fehlern selbst erneut)
+        $this->SetStatus(($this->FailCount >= IOProperty::FailLimit) ? IOStatus::NoAnswer : IS_ACTIVE);
         // Erste Abfrage kurz nach dem Übernehmen, frühestens aber nach dem Mindestabstand
         $this->SetTimerInterval(IOProperty::Scan, max(1, $this->Remaining()) * 1000);
     }
@@ -112,9 +142,9 @@ class HomePlugAVIO extends IPSModuleStrict
     {
         $Form = json_decode((string) file_get_contents(__DIR__ . '/form.json'), true);
         $Options = [['caption' => $this->Translate('none'), 'value' => '']];
-        $Interfaces = NetworkInterfaces::All();
-        foreach ($Interfaces as $Key => $Info) {
-            $Options[] = ['caption' => $Info['Name'] . ' (' . $Info['Mac'] . ')', 'value' => $Key];
+        $Interfaces = NetworkInterfaces::ByMac(NetworkInterfaces::All());
+        foreach ($Interfaces as $Mac => $Info) {
+            $Options[] = ['caption' => $Info['Name'] . ' (' . $Mac . ')', 'value' => $Mac];
         }
         $Current = $this->ReadPropertyString(IOProperty::NetworkInterface);
         if (($Current !== '') && !isset($Interfaces[$Current])) {
@@ -157,7 +187,7 @@ class HomePlugAVIO extends IPSModuleStrict
      */
     public function Scan(): bool
     {
-        if ($this->GetStatus() !== IS_ACTIVE) {
+        if (!$this->IsReady()) {
             echo $this->Translate('The IO instance is not active.') . PHP_EOL;
             return false;
         }
@@ -182,7 +212,7 @@ class HomePlugAVIO extends IPSModuleStrict
             return (string) json_encode([Command::Error => $this->Translate('Unknown command.')]);
         }
         $this->RegisterPlug((string) ($Data[Command::Mac] ?? ''), (int) ($Data[Command::Instance] ?? 0));
-        if ($this->GetStatus() !== IS_ACTIVE) {
+        if (!$this->IsReady()) {
             return (string) json_encode([Command::Error => $this->Translate('The IO instance is not active.')]);
         }
         if ((count($this->Snapshot) == 0) && ($this->Remaining() == 0)) {
@@ -234,6 +264,40 @@ class HomePlugAVIO extends IPSModuleStrict
     }
 
     /**
+     * MAC der gewählten Schnittstelle in einheitlicher Schreibweise. Ein anderer Wert bleibt unverändert,
+     * zu ihm gibt es keine Schnittstelle.
+     */
+    private function InterfaceMac(): string
+    {
+        $Value = trim($this->ReadPropertyString(IOProperty::NetworkInterface));
+        $Mac = Scanner::NormalizeMac($Value);
+        return ($Mac === '') ? $Value : $Mac;
+    }
+
+    /**
+     * Kann die Instanz abfragen? Das gilt auch, wenn zuletzt kein Adapter geantwortet hat.
+     */
+    private function IsReady(): bool
+    {
+        return in_array($this->GetStatus(), [IS_ACTIVE, IOStatus::NoAnswer], true);
+    }
+
+    /**
+     * Zählt Abfragen, bei denen kein einziger Adapter geantwortet hat. Meist ist dann die falsche Schnittstelle gewählt.
+     *
+     * @return bool false, wenn mehrmals in Folge kein Adapter geantwortet hat
+     */
+    private function CheckAnswers(array $Snapshot): bool
+    {
+        if (count($Snapshot[Snapshot::Adapters]) > 0) {
+            $this->FailCount = 0;
+            return true;
+        }
+        $this->FailCount = $this->FailCount + 1;
+        return $this->FailCount < IOProperty::FailLimit;
+    }
+
+    /**
      * Sekunden, bis die nächste Abfrage erlaubt ist.
      */
     private function Remaining(): int
@@ -253,7 +317,7 @@ class HomePlugAVIO extends IPSModuleStrict
         try {
             $this->LastScan = time();
             $Client = new Client(
-                NetworkInterfaces::Open($this->ReadPropertyString(IOProperty::NetworkInterface)),
+                NetworkInterfaces::Open($this->InterfaceMac()),
                 max(100, $this->ReadPropertyInteger(IOProperty::Timeout))
             );
             $PortInterval = $this->ReadPropertyBoolean(IOProperty::Ports) ? max(IOProperty::MinInterval, $this->ReadPropertyInteger(IOProperty::PortInterval)) : 0;
@@ -273,7 +337,19 @@ class HomePlugAVIO extends IPSModuleStrict
         $this->Snapshot = $Snapshot;
         $Json = (string) json_encode($Snapshot);
         $this->SendDebug('Snapshot', $Json, 0);
+        $Answered = $this->CheckAnswers($Snapshot);
+        if ($Answered && ($this->GetStatus() === IOStatus::NoAnswer)) {
+            $this->SetStatus(IS_ACTIVE);
+        }
         $this->SendDataToChildren((string) json_encode(['DataID' => GUID::SendToChildren] + $Snapshot + [Snapshot::Instances => $this->Plugs()]));
+        if (!$Answered) {
+            // Erst nach dem Verteilen, damit die Kinder dieses Abbild noch von einer aktiven Instanz erhalten
+            if ($this->GetStatus() !== IOStatus::NoAnswer) {
+                $this->SetStatus(IOStatus::NoAnswer);
+            }
+            echo $this->Translate('No powerline adapter answers. Please check the network interface.') . PHP_EOL;
+            return false;
+        }
         return true;
     }
 }

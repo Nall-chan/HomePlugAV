@@ -56,11 +56,14 @@ Unter `Instanz hinzufügen` ist die IO-Instanz unter dem Hersteller `Qualcomm At
 
 | Eigenschaft | Name | Typ | Standardwert | Beschreibung |
 | :--- | :--- | :--- | :--- | :--- |
-| Netzwerkschnittstelle | Interface | string | | Name der Schnittstelle des Symcon-Systems, an der die Adapter erreichbar sind: unter Linux der Name (z. B. `eth0`), unter Windows die GUID der Schnittstelle. Die Auswahl zeigt Name bzw. Beschreibung und MAC-Adresse. Ohne Auswahl ist die Instanz inaktiv. |
+| Netzwerkschnittstelle | Interface | string | | MAC-Adresse der Schnittstelle des Symcon-Systems, an der die Adapter erreichbar sind (z. B. `02:00:00:00:00:01`). Die Auswahl zeigt den Namen (Linux) bzw. die Beschreibung (Windows) und die MAC-Adresse. Schnittstellen mit derselben MAC-Adresse (z. B. VLANs) stehen in einem Eintrag. Ohne Auswahl ist die Instanz inaktiv. |
 | Wartezeit auf eine Antwort | Timeout | integer | 500 | Wartezeit je Anfrage in Millisekunden (100 bis 5000). |
 | Abfrageintervall | Interval | integer | 60 | Abstand der Abfragen in Sekunden, mindestens 60. |
 | Zustand der LAN-Ports abfragen | Ports | boolean | true | Fragt den Zustand der LAN-Ports ab. Dafür wählt die Instanz vor jedem Lesen die Registerseite des eingebauten Switches. |
 | Abfrageintervall der LAN-Ports | PortInterval | integer | 300 | Abstand der Port-Abfragen in Sekunden, mindestens 60. |
+
+> [!NOTE]
+> Hat ein Docker-Container mehrere Netze, muss die Schnittstelle gewählt werden, die im Netz der Adapter hängt. Dieses Netz braucht in Docker eine feste MAC-Adresse (`mac_address`). Sonst kann sie sich mit jedem neuen Container ändern und die Schnittstelle muss neu gewählt werden.
 
 Beispiel:
 
@@ -80,6 +83,7 @@ Status der Instanz:
 | 203 | Die Netzwerkschnittstelle ließ sich nicht öffnen (unter Linux fehlt das Recht `CAP_NET_RAW`). |
 | 204 | Npcap ist nicht installiert (Windows). |
 | 205 | Das Hilfsprogramm ließ sich nicht starten oder antwortet nicht (Windows). |
+| 206 | Bei zwei oder mehr Abfragen in Folge hat kein einziger Adapter geantwortet. Meist ist die falsche Netzwerkschnittstelle gewählt. Die Instanz fragt weiter ab und wird wieder aktiv, sobald ein Adapter antwortet. |
 
 ## 5. Statusvariablen
 

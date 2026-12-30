@@ -65,7 +65,7 @@ Die Verwaltungspakete laufen direkt auf Ethernet-Ebene, ohne IP. Das Symcon-Syst
 ## 2. Voraussetzungen
 
 - Symcon ab Version 9.0
-- Unter Linux: Das mitgelieferte PHP muss Rohsockets (`AF_PACKET`) kennen, das ist ab PHP 8.5 der Fall. Der Symcon-Dienst braucht das Recht `CAP_NET_RAW`, in einem Docker-Container zusätzlich das Netz des Hosts (`network_mode: host`).
+- Unter Linux: Das mitgelieferte PHP muss Rohsockets (`AF_PACKET`) kennen, das ist ab PHP 8.5 der Fall. Der Symcon-Dienst braucht das Recht `CAP_NET_RAW`, in einem Docker-Container zusätzlich einen direkten Zugang zum Netz der Adapter: das Netz des Hosts (`network_mode: host`) oder ein eigenes `macvlan`-Netz mit fester MAC-Adresse.
 - Unter Windows (64 Bit): Der Treiber [Npcap](https://npcap.com/) muss installiert sein. Er gehört nicht zur Library und hat eine eigene Lizenz.
 - Powerline-Adapter mit Qualcomm-Atheros-Chip (HomePlug AV bzw. AV2). Getestet mit TP-Link TL-PA803P (QCA7550).
 
@@ -108,6 +108,11 @@ Ein Powerline-Adapter mit Erreichbarkeit, Firmware, Rolle, Raten je Gegenstelle 
 | HomePlug AV Plug | Gerät | HPAV | {DB2122C9-67C1-48BF-4EE7-529FB3179D67} |
 
 ### 2. Changelog
+
+**Version 1.01:**
+
+- HomePlug AV IO: Die Netzwerkschnittstelle wird an ihrer MAC-Adresse erkannt statt am Namen. Ändern sich die Namen nach einem Neustart (z. B. `eth0` und `eth1` in Docker), wird weiter die richtige benutzt. Die vorhandene Einstellung wird beim Update umgestellt. Skripte, die die Eigenschaft `Interface` setzen, müssen jetzt die MAC-Adresse übergeben.
+- HomePlug AV IO: Neuer Status 206, wenn mehrmals in Folge kein einziger Adapter antwortet.
 
 **Version 1.00:**
 

@@ -213,6 +213,72 @@ class ModuleTest extends TestCase
         $this->assertSame('', $Form['elements'][1]['options'][0]['value']);
     }
 
+    /**
+     * Gleiche MAC: ein Eintrag mit allen Namen, gesendet wird über die echte Karte, sonst über die erste.
+     */
+    public function testInterfacesWithSameMacAreMerged(): void
+    {
+        $Lan = '02:00:00:00:00:01';
+        $Other = '02:00:00:00:00:02';
+        $this->assertSame(
+            [$Lan => ['Key' => 'eth0', 'Name' => 'br0, eth0, eth0.10'], $Other => ['Key' => 'eth1', 'Name' => 'eth1, eth1.20']],
+            HomePlugAV\NetworkInterfaces::ByMac([
+                'br0'     => ['Mac' => $Lan, 'Name' => 'br0', 'Physical' => false],
+                'eth0'    => ['Mac' => $Lan, 'Name' => 'eth0', 'Physical' => true],
+                'eth0.10' => ['Mac' => $Lan, 'Name' => 'eth0.10', 'Physical' => false],
+                'eth1'    => ['Mac' => $Other, 'Name' => 'eth1', 'Physical' => false],
+                'eth1.20' => ['Mac' => $Other, 'Name' => 'eth1.20', 'Physical' => false]
+            ])
+        );
+    }
+
+    public function testUnknownMacIsReported(): void
+    {
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage(TransportException::InterfaceMissing);
+        HomePlugAV\NetworkInterfaces::Open('02:00:00:00:00:FF');
+    }
+
+    public function testMigrateInterfaceNameToMac(): void
+    {
+        $Io = IPS\InstanceManager::getInstanceInterface(IPS_CreateInstance(GUID::IO));
+        $Data = fn (string $Interface): string => (string) json_encode(['configuration' => ['Interface' => $Interface, 'Interval' => 300], 'attributes' => ['Instances' => '[]']]);
+        // Leer, bereits umgestellt oder Schnittstelle nicht vorhanden: keine Änderung
+        foreach (['', '02:00:00:00:00:01', 'missing0'] as $Interface) {
+            $this->assertSame('', $Io->Migrate($Data($Interface)));
+        }
+        $Interfaces = HomePlugAV\NetworkInterfaces::All();
+        if (count($Interfaces) == 0) {
+            $this->markTestSkipped('No network interface');
+        }
+        foreach ($Interfaces as $Key => $Info) {
+            $this->assertSame($Data($Info['Mac']), $Io->Migrate($Data((string) $Key)));
+        }
+    }
+
+    public function testFormOffersMacs(): void
+    {
+        $Form = json_decode(IPS_GetConfigurationForm(IPS_CreateInstance(GUID::IO)), true);
+        $Values = array_column($Form['elements'][1]['options'], 'value');
+        $this->assertSame(array_merge([''], array_keys(HomePlugAV\NetworkInterfaces::ByMac(HomePlugAV\NetworkInterfaces::All()))), $Values);
+    }
+
+    /**
+     * Ohne eine einzige Antwort meldet die IO-Instanz ab der zweiten Abfrage in Folge einen Fehler.
+     */
+    public function testIoCountsScansWithoutAnswer(): void
+    {
+        $Io = IPS\InstanceManager::getInstanceInterface(IPS_CreateInstance(GUID::IO));
+        $Check = new ReflectionMethod($Io, 'CheckAnswers');
+        $Empty = [Snapshot::Time => 1000, Snapshot::Adapters => []];
+        $Answer = [Snapshot::Time => 1000, Snapshot::Adapters => [[Snapshot::Mac => FakePowerline::Cellar]]];
+        $this->assertTrue($Check->invoke($Io, $Empty));
+        $this->assertFalse($Check->invoke($Io, $Empty));
+        $this->assertFalse($Check->invoke($Io, $Empty));
+        $this->assertTrue($Check->invoke($Io, $Answer));
+        $this->assertTrue($Check->invoke($Io, $Empty));
+    }
+
     public function testPresentationsMatchSchema(): void
     {
         $Trait = new class() {

@@ -52,6 +52,7 @@ class Command
  */
 class IOProperty
 {
+    /** MAC der Schnittstelle. Namen wie `eth0` können nach einem Neustart zu einer anderen Karte gehören. */
     public const NetworkInterface = 'Interface';
     public const Timeout = 'Timeout';
     public const DefaultTimeout = 500;
@@ -63,6 +64,8 @@ class IOProperty
     public const DefaultPortInterval = 300;
     /** Timer und Aktion der zyklischen Abfrage. */
     public const Scan = 'Scan';
+    /** Abfragen ohne einen einzigen Adapter in Folge, ab denen die Instanz einen Fehler meldet. */
+    public const FailLimit = 2;
 }
 
 /**
@@ -75,6 +78,7 @@ class IOStatus
     public const OpenFailed = 203;
     public const NpcapMissing = 204;
     public const HelperFailed = 205;
+    public const NoAnswer = 206;
 }
 
 /**

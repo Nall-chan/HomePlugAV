@@ -90,6 +90,11 @@
             "code": 205,
             "icon": "error",
             "caption": "The helper program could not be started or does not answer."
+        },
+        {
+            "code": 206,
+            "icon": "error",
+            "caption": "No powerline adapter answers. Please check the network interface."
         }
     ]
 }
