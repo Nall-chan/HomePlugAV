@@ -1,0 +1,251 @@
+/* HomePlug AV – gemeinsame Bausteine der Instanz-Kacheln (Grundlage aus der Omada-Library desselben Autors).
+   Farben nur aus dem Design der Kachel-Visualisierung (CSS-Variablen der Visu), Abstufungen per color-mix().
+   Die Rückfallwerte gelten nur ohne Visu (Vorschau). Größenstufen: size-mini, size-compact, size-wide, size-full. */
+:root {
+  --accent: var(--accent-color, #00cdab);
+  --on-accent: var(--on-accent-color, #fff);
+  --text: var(--content-color, #1d1d1f);
+  --card: var(--card-color, #fff);
+  --on-light: var(--on-light-card-color, #1d1d1f);
+  --on-dark: var(--on-dark-card-color, #fff);
+  --chart: var(--chart-color, var(--accent));
+  --disabled: var(--disabled-color, color-mix(in srgb, var(--text) 40%, transparent));
+  --error: var(--error-color, #e5484d);
+  --on-error: var(--on-error-color, #fff);
+  /* Zustandsfarben nach Bedeutung (die Akzentfarbe steht nur für Bedienung: gewählt, an).
+     Die Visu liefert dafür keine Variablen, deshalb feste Standardfarben, nur hier.
+     Fehler bleibt --error der Visu. Im CSS die Rollen-Klassen verwenden (.ok, .warning, .event, .error). */
+  --ok: #19d400;      /* in Ordnung, verbunden, Link, erreichbar */
+  --warning: #ffc107; /* Warnung: Gerät startet neu / wird aktualisiert, Funkband ab 70 % Auslastung */
+  --event: #ff9800;   /* Ereignis, dringender Hinweis: letzter Alarm */
+  --info: #2196f3;    /* Hinweis */
+  --muted: color-mix(in srgb, var(--text) 60%, transparent);
+  --surface: color-mix(in srgb, var(--text) 7%, transparent);
+  --line: color-mix(in srgb, var(--text) 18%, transparent);
+  --neutral: var(--muted);
+  /* Platz für den Maximieren-Pfeil oben rechts (0, wenn die Kachel eine Überschrift hat; tile.js) */
+  --corner: 34px;
+}
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+/* Symcon-App: kein Zoomen der Kachel mit zwei Fingern (zusätzlich viewport und tile.js) */
+html, body { touch-action: pan-x pan-y; }
+body { box-sizing: border-box; padding-top: var(--title-space, 0px); font: 14px/1.35 Poppins, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--text); }
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+input { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; color-scheme: light dark; }
+[hidden] { display: none !important; }
+.muted { color: var(--muted); }
+.app { position: relative; height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; }
+
+/* Kopfzeile: Kennzahlen, rechts Platz für den Maximieren-Pfeil der Visu */
+.head { display: flex; align-items: center; gap: 6px; min-height: 26px; padding-right: var(--corner); flex: none; flex-wrap: wrap; }
+.head .title { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpi { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; min-height: 0; text-align: center; gap: 2px; }
+.kpi .big { font-size: clamp(24px, 13vmin, 50px); font-weight: 300; line-height: 1; }
+.kpi .sub { font-size: 12px; color: var(--muted); line-height: 1.3; padding-bottom: 2px; }
+.kpi.alert .big { color: var(--error); }
+/* Höhe 1: Inhalt mittig unter dem Titel der Visu, Untertext einzeilig. Schmal (1×1) steht nur die Kennzahl, ab 250 px Breite
+   stehen beschriftete Werte nebeneinander (.kpis). */
+.app.size-mini { padding: 2px 8px 6px; }
+.size-mini .kpi { gap: 0; }
+.size-mini .kpi .big { font-size: clamp(18px, 17vmin, 40px); }
+.pair { display: inline-flex; gap: .45em; }
+.pair small { font-size: .6em; color: var(--muted); margin-right: .12em; }
+.kpis { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-evenly; gap: 12px; overflow: hidden; text-align: center; }
+.kpis .value { display: flex; flex-direction: column; min-width: 0; }
+.kpis .dir { font-size: 12px; line-height: 1.25; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpis .rate { font-size: 12px; color: var(--muted); white-space: nowrap; line-height: 1.1; }
+.kpis .rate b { font-size: clamp(18px, 24vh, 44px); font-weight: 300; color: var(--text); }
+.kpis .alert .rate b { color: var(--error); }
+@media (max-width: 249px) { .size-mini .kpis { display: none; } }
+@media (min-width: 250px) { .size-mini .kpi.narrow { display: none; } }
+.size-mini .kpi .sub { font-size: 10.5px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Kennzeichen */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; background: var(--surface); white-space: nowrap; }
+.badge.accent { background: var(--accent); color: var(--on-accent); }
+.badge.error { background: var(--error); color: var(--on-error); }
+.badge.off { color: var(--disabled); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--disabled); }
+/* .on nur für „eingeschaltet“ (Bedienung); Zustände tragen ihre Rolle */
+.dot.on { background: var(--accent); }
+.dot.ok { background: var(--ok); }
+.dot.warning { background: var(--warning); }
+.dot.info { background: var(--info); }
+.dot.neutral { background: var(--neutral); }
+.dot.event { background: var(--event); }
+.dot.info { background: var(--info); }
+.dot.error { background: var(--error); }
+
+.tool { padding: 4px 12px; border-radius: 8px; background: var(--surface); font-size: 13px; white-space: nowrap; }
+.tool:hover:not(:disabled) { background: var(--line); }
+.tool.primary { background: var(--accent); color: var(--on-accent); }
+.tool.danger { background: var(--error); color: var(--on-error); }
+
+/* Schalter */
+.toggle { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; background: var(--surface); white-space: nowrap; max-width: 100%; text-align: left; }
+.toggle > span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.toggle .knob { width: 34px; height: 20px; border-radius: 999px; background: var(--line); position: relative; flex: none; transition: background .15s; }
+.toggle .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px #0004; transition: left .15s; }
+.toggle.on .knob { background: var(--sw, var(--accent)); }
+.toggle.on .knob::after { left: 16px; }
+.toggle:disabled { color: var(--disabled); }
+.toggle:disabled .knob { opacity: .5; }
+.toggle.busy { outline: 2px solid var(--accent); outline-offset: 1px; }
+.toggle svg { width: 1em; height: 1em; flex: none; }
+
+/* Gruppen mit Überschrift */
+.group { display: flex; flex-direction: column; min-height: 0; background: color-mix(in srgb, var(--text) 4%, transparent); border: 1px solid var(--line); border-radius: 12px; padding: 4px 10px 8px; }
+.group.grow { flex: 1; }
+.ghead { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); flex: none; flex-wrap: wrap; }
+.ghead > span:first-child { flex: 1; }
+
+/* Spalten bei breiter Kachel: links Kennzahl und Zusammenfassung, rechts der Hauptinhalt */
+.cols { flex: 1; min-height: 0; display: flex; gap: 14px; }
+.cols > .col { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.cols > .col.side { flex: 0 0 34%; overflow: auto; }
+.cols > .col.side .kpi { flex: none; padding: 6px 0; }
+.cols > .col.main { flex: 1; }
+/* Legende mit Zählern (gleiche Auswahl wie die Chips der Liste) */
+.legend { display: flex; flex-direction: column; gap: 4px; flex: none; }
+.legend > * { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 8px; font-size: 13px; text-align: left; }
+.legend > * > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend > * > b { font-weight: 500; }
+.legend button:hover { background: var(--surface); }
+.legend .on { background: var(--surface); }
+.legend svg { width: 1em; height: 1em; flex: none; color: var(--muted); }
+
+/* Listen */
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; overflow: auto; min-height: 0; flex: 1; }
+.list > * { flex: none; }
+.row { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 10px; background: var(--surface); min-height: 34px; }
+.row.off { color: var(--disabled); }
+.row .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row .main > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .l1 { font-weight: 500; }
+.row .l2 { font-size: 12px; color: var(--muted); }
+.row .side { display: flex; align-items: center; gap: 8px; flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.empty { padding: 16px; text-align: center; color: var(--muted); }
+.scroll { overflow: auto; min-height: 0; flex: 1; }
+
+/* Balken */
+.bar { position: relative; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; min-width: 40px; flex: 1; }
+.bar > i { position: absolute; inset: 0 auto 0 0; background: var(--chart); border-radius: 3px; }
+.bar.warning > i { background: var(--warning); }
+
+/* Hinweis und Sicherheitsabfrage */
+.notice { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 5; padding: 8px 12px; border-radius: 10px; background: var(--error); color: var(--on-error); font-size: 13px; box-shadow: 0 2px 8px #0004; }
+.dialog { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: color-mix(in srgb, var(--card) 70%, transparent); }
+.dialog > div { max-width: 90%; padding: 14px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 16px #0004; display: flex; flex-direction: column; gap: 12px; }
+.dialog .btns { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Switch-Frontpanel: Ports als Kacheln mit Link-LED, PoE-Leistung und PoE-Schalter */
+.panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--port-w, 64px), 1fr)); gap: 6px; padding: 8px; border-radius: 12px; background: color-mix(in srgb, var(--text) 4%, transparent); border: 1px solid var(--line); flex: none; }
+.port { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 5px; border-radius: 8px; background: var(--surface); border: 1px solid transparent; min-width: 0; text-align: center; }
+.port .jack { width: 30px; height: 22px; border-radius: 3px 3px 6px 6px; background: color-mix(in srgb, var(--text) 22%, transparent); position: relative; }
+.port .jack::after { content: ''; position: absolute; left: 9px; right: 9px; bottom: 3px; height: 5px; border-radius: 1px; background: var(--card); opacity: .7; }
+.port.ok .jack { background: color-mix(in srgb, var(--ok) 55%, var(--text) 10%); }
+/* Link nur mit 10/100 Mbit/s oder Halbduplex */
+.port.warning .jack { background: color-mix(in srgb, var(--warning) 75%, var(--text) 10%); }
+/* WAN mit Link, aber ohne Internet */
+.port.error .jack { background: color-mix(in srgb, var(--error) 65%, var(--text) 10%); }
+.port .num { font-size: 12px; font-weight: 600; }
+.port .pname { font-size: 10.5px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.port .pw { font-size: 10.5px; color: var(--muted); height: 15px; line-height: 15px; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.port.poe .pwr { color: var(--text); }
+.port.poeoff .pwr { color: var(--disabled); text-decoration: line-through; }
+button.port { cursor: pointer; }
+button.port:hover:not(:disabled) { border-color: var(--line); }
+.port.busy { border-color: var(--accent); }
+.size-mini .panel { --port-w: 34px; padding: 4px; gap: 3px; }
+.size-mini .port .pname, .size-mini .port .pw { display: none; }
+.size-mini .port .jack { width: 22px; height: 16px; }
+.size-compact .panel { --port-w: 32px; padding: 4px; gap: 3px; }
+.size-compact .port { padding: 4px 2px 3px; }
+.size-compact .port .pname { display: none; }
+.size-compact .port .jack { width: 22px; height: 16px; }
+.size-compact .port .jack::after { left: 6px; right: 6px; }
+.size-compact .port .pw { font-size: 9px; letter-spacing: -.02em; }
+.size-compact .port .pw i, .size-compact .port .pw svg { display: none; }
+.size-compact .port .pw { height: 11px; line-height: 11px; }
+.size-compact .head { gap: 4px; }
+.size-wide .panel, .size-full .panel { --port-w: 78px; }
+/* Symbole (icons.js ersetzt <i> durch SVG ohne feste Größe) */
+i[class^="fa-"], svg.svg-inline--fa, .nicon svg, .badge svg, .pw svg, .lastalert svg { width: 1em; height: 1em; flex: none; }
+.sheethead { font-weight: 600; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
+.facts > span:nth-child(odd) { color: var(--muted); }
+.facts .dot { display: inline-block; vertical-align: middle; }
+/* Details eines Ports: Punkt in der Zustandsfarbe, Bezeichnung, Wert (Port-Fenster und Tooltip) */
+.pfacts { display: grid; grid-template-columns: auto auto 1fr; gap: 4px 8px; align-items: center; font-size: 13px; }
+.tip { position: fixed; z-index: 5; pointer-events: none; max-width: calc(100vw - 8px); padding: 8px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 16px rgb(0 0 0 / .25); font-size: 12px; }
+.tip .pfacts { font-size: 12px; gap: 2px 8px; margin-top: 4px; }
+
+/* HomePlug AV: Strecken mit der Rate je Richtung als Zahl. Keine Balken: Einen Höchstwert der Strecke liefert der Adapter nicht. */
+.links { display: flex; flex-direction: column; gap: 6px; overflow: auto; min-height: 0; flex: 1; container-type: size; }
+.link { --num: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; padding: 6px 10px; border-radius: 10px; background: var(--surface); flex: none; }
+.link .lname { grid-column: 1 / -1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link .value { display: flex; flex-direction: column; min-width: 0; }
+.link .dir { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link .rate { font-size: 12px; color: var(--muted); white-space: nowrap; line-height: 1.15; }
+.link .rate b { font-size: var(--num); font-weight: 300; color: var(--text); }
+.link.off, .link.off .rate b { color: var(--disabled); }
+.size-compact .link { --num: 18px; padding: 2px 8px; gap: 0 8px; line-height: 1.25; }
+.size-compact .link .dir, .size-compact .link .rate { font-size: 11px; }
+/* Nur eine Gegenstelle: Die Zahlen nutzen den Platz der Kachel */
+.links.one .link { --num: clamp(18px, min(38cqh, 14cqw), 72px); flex: 1 0 auto; align-content: center; text-align: center; }
+/* Niedrige Kachel (3×2, unter dem Titel bleiben rund 90 px): Gegenstelle und Raten in einer Zeile, flache Buchsen */
+@media (max-height: 230px) {
+  .size-compact .link { --num: 18px; display: flex; align-items: center; gap: 10px; padding: 3px 10px; }
+  .size-compact .links.one .link { --num: 24px; flex: 1 0 auto; text-align: left; }
+  .size-compact .link .lname { flex: 1; min-width: 0; }
+  .size-compact .link .value { flex-direction: row; align-items: baseline; gap: 3px; flex: none; }
+  .size-compact .link .dir .txt, .size-compact .link .value:nth-child(2) .unit { display: none; }
+  .size-compact .panel.plug { padding: 3px; }
+  .size-compact .panel.plug .port { flex-direction: row; justify-content: center; gap: 5px; padding: 3px 4px; width: 52px; }
+  .size-compact .panel.plug .port .jack { width: 18px; height: 13px; }
+  .size-compact .panel.plug .port .jack::after { left: 5px; right: 5px; bottom: 2px; height: 3px; }
+  .size-compact .panel.plug .port .pw { display: none; }
+}
+/* Adapter eines Netzes als Stern (Aufbau der Knoten wie in der Site-Kachel von Omada) */
+.topo { position: relative; flex: 1; min-height: 0; margin: 14px 0 0; container-type: size; }
+.topo > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.topo path { fill: none; stroke: color-mix(in srgb, var(--text) 35%, transparent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.topo path.cross { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 5; }
+.topo path.off { stroke: var(--error); stroke-dasharray: 5 4; }
+.node { --ic: clamp(34px, var(--big, 11cqmin), var(--max, 64px)); position: absolute; transform: translate(-50%, calc(var(--ic) / -2)); display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: clamp(70px, calc(100cqw / var(--cols, 3) - 8px), 240px); text-align: center; line-height: 1.25; }
+/* Wenige Adapter: Symbole und Schrift größer */
+.topo.n1, .topo.n2 { --big: 24cqmin; --max: 120px; --name: 6.2cqmin; --sub: 4.6cqmin; --rate: 6.2cqmin; }
+.topo.n3 { --big: 17cqmin; --max: 92px; --name: 5cqmin; --sub: 3.8cqmin; --rate: 5cqmin; }
+.topo.n4 { --big: 14cqmin; --max: 80px; --name: 4.2cqmin; --sub: 3.3cqmin; --rate: 4cqmin; }
+/* Beschriftung über dem Symbol, der Name bleibt oben */
+.node.up { transform: translate(-50%, calc(-100% + var(--ic) / 2)); }
+.node.up .nicon { order: 3; }
+.topo.bare .nname { display: none; }
+.node .nicon { flex: none; width: var(--ic); height: var(--ic); border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 2px solid var(--disabled); font-size: calc(var(--ic) * .43); }
+.node.ok .nicon { border-color: var(--ok); }
+.node.error .nicon { border-color: var(--error); color: var(--error); }
+.node .nname, .node .nsub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--card) 85%, transparent); border-radius: 4px; padding: 0 3px; }
+.node .nname { font-size: clamp(11.5px, var(--name, 3.4cqmin), 26px); font-weight: 500; }
+.node .nsub { font-size: clamp(10px, var(--sub, 2.7cqmin), 19px); color: var(--muted); }
+.elabel { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; padding: 2px 8px; border-radius: 8px; background: color-mix(in srgb, var(--text) 7%, var(--card)); font-size: clamp(11px, var(--rate, 3cqmin), 26px); line-height: 1.35; white-space: nowrap; }
+.elabel b { font-weight: 500; color: var(--muted); }
+.size-compact .node { --ic: 28px; }
+.size-compact .node .nname { font-size: 10.5px; }
+.size-compact .node .nsub { display: none; }
+.size-compact .elabel { font-size: 11px; padding: 1px 6px; }
+.size-compact .n1 .node, .size-compact .n2 .node { --ic: 42px; }
+.size-compact .n2 .node { max-width: min(calc(50cqw - 12px), 180px); }
+.size-compact .n2 .node .nname { font-size: 12.5px; }
+.size-compact .n2 .elabel { font-size: 14px; }
+/* Niedrige Kachel ab drei Adaptern: kleinere Symbole; im Stern (ab vier) reicht die Höhe nicht für Namen */
+@media (max-height: 230px) {
+  .size-compact .topo:not(.n1, .n2) { margin: 0 0 8px; }
+  .size-compact .topo:not(.n1, .n2) .node { --ic: 22px; gap: 0; }
+  .size-compact .topo:not(.n1, .n2, .n3) .nname { display: none; }
+}
+/* Frontpanel des Adapters: wenige Ports, feste Breite statt Raster über die ganze Kachel */
+.panel.plug { display: flex; justify-content: center; gap: 8px; }
+.panel.plug .port { width: var(--port-w, 64px); flex: none; }
+.foot { font-size: 11.5px; color: var(--muted); flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

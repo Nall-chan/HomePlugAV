@@ -1,0 +1,27 @@
+{
+    "elements": [
+        {
+            "type": "ValidationTextBox",
+            "name": "NetworkID",
+            "caption": "Network ID",
+            "validate": "^\\s*[0-9A-Fa-f]{14}\\s*$"
+        },
+        {
+            "type": "Label",
+            "caption": "The network ID is shown in the configurator."
+        }
+    ],
+    "actions": [],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Instance is active."
+        },
+        {
+            "code": 104,
+            "icon": "inactive",
+            "caption": "No network ID entered."
+        }
+    ]
+}

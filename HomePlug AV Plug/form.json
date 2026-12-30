@@ -1,0 +1,46 @@
+{
+    "elements": [
+        {
+            "type": "ValidationTextBox",
+            "name": "MAC",
+            "caption": "MAC address of the adapter",
+            "validate": "^\\s*([0-9A-Fa-f]{2}[:-]?){5}[0-9A-Fa-f]{2}\\s*$"
+        },
+        {
+            "type": "CheckBox",
+            "name": "RawRates",
+            "caption": "Additional variables with the raw rates of the adapter"
+        },
+        {
+            "type": "CheckBox",
+            "name": "PortVariables",
+            "caption": "Variables for the link of the LAN ports"
+        },
+        {
+            "type": "Label",
+            "caption": "Switching off one of these options deletes the associated variables."
+        },
+        {
+            "type": "Label",
+            "caption": "The rates are shown like in the tools of the manufacturers (before error correction). The raw value is the rate the adapter reports (after error correction)."
+        }
+    ],
+    "actions": [],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Instance is active."
+        },
+        {
+            "code": 104,
+            "icon": "inactive",
+            "caption": "No MAC address entered."
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Invalid MAC address."
+        }
+    ]
+}

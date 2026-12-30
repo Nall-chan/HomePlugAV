@@ -1,0 +1,46 @@
+{
+    "elements": [],
+    "actions": [
+        {
+            "type": "Label",
+            "name": "NoData",
+            "visible": false,
+            "caption": "No data available. Check the IO instance and open this form again."
+        },
+        {
+            "type": "Configurator",
+            "name": "Devices",
+            "caption": "Networks and adapters",
+            "rowCount": 10,
+            "delete": true,
+            "sort": {
+                "column": "address",
+                "direction": "ascending"
+            },
+            "columns": [
+                {
+                    "caption": "Name",
+                    "name": "name",
+                    "width": "auto"
+                },
+                {
+                    "caption": "Address",
+                    "name": "address",
+                    "width": "170px"
+                },
+                {
+                    "caption": "Role",
+                    "name": "role",
+                    "width": "210px"
+                },
+                {
+                    "caption": "Firmware",
+                    "name": "firmware",
+                    "width": "320px"
+                }
+            ],
+            "values": []
+        }
+    ],
+    "status": []
+}

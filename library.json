@@ -1,0 +1,12 @@
+{
+    "id": "{3DF10BD3-7453-CC7F-730D-45BD81376B3C}",
+    "name": "HomePlug AV",
+    "author": "Michael Tröger",
+    "url": "https://github.com/Nall-chan/HomePlugAV",
+    "compatibility": {
+        "version": "9.0"
+    },
+    "version": "1.00",
+    "build": 1,
+    "date": 1798630319
+}

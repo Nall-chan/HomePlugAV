@@ -1,0 +1,21 @@
+{
+    "translations": {
+        "de": {
+            "HomePlug AV Configurator": "HomePlug AV Konfigurator",
+            "No data available. Check the IO instance and open this form again.": "Keine Daten vorhanden. Bitte die IO-Instanz prüfen und dieses Formular erneut öffnen.",
+            "Networks and adapters": "Netze und Adapter",
+            "Name": "Name",
+            "Address": "Adresse",
+            "Role": "Rolle",
+            "Firmware": "Firmware",
+            "Network": "Netz",
+            "Powerline network": "Powerline-Netz",
+            "Powerline adapter": "Powerline-Adapter",
+            "No network": "Kein Netz",
+            "Station": "Station",
+            "Proxy coordinator": "Stellvertretender Koordinator",
+            "Coordinator": "Koordinator",
+            "Not reachable": "Nicht erreichbar"
+        }
+    }
+}

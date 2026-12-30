@@ -1,0 +1,29 @@
+{
+    "translations": {
+        "de": {
+            "HomePlug AV IO": "HomePlug AV IO",
+            "none": "keine",
+            "Network interface": "Netzwerkschnittstelle",
+            "Wait for an answer": "Wartezeit auf eine Antwort",
+            "Interface is ready.": "Schnittstelle ist bereit.",
+            "No network interface selected.": "Keine Netzwerkschnittstelle gewählt.",
+            "This system cannot send raw Ethernet packets.": "Dieses System kann keine rohen Ethernet-Pakete senden.",
+            "The network interface does not exist.": "Die Netzwerkschnittstelle gibt es nicht.",
+            "The packet could not be sent.": "Das Paket konnte nicht gesendet werden.",
+            "The IO instance is not active.": "Die IO-Instanz ist nicht aktiv.",
+            "The IO instance is busy.": "Die IO-Instanz ist beschäftigt.",
+            "Unknown command.": "Unbekannter Befehl.",
+            "Query interval": "Abfrageintervall",
+            "seconds": "Sekunden",
+            "Query the state of the LAN ports": "Zustand der LAN-Ports abfragen",
+            "Query interval of the LAN ports": "Abfrageintervall der LAN-Ports",
+            "The IO instance only sends read requests to the adapters. To read the LAN ports it additionally selects the register page of the built-in switch, nothing else is written.": "Die IO-Instanz sendet nur lesende Anfragen an die Adapter. Zum Lesen der LAN-Ports wählt sie zusätzlich die Registerseite des eingebauten Switches, sonst wird nichts geschrieben.",
+            "Query now": "Jetzt abfragen",
+            "The adapters were queried recently. Next query possible in %d seconds.": "Die Adapter wurden gerade erst abgefragt. Die nächste Abfrage ist in %d Sekunden möglich.",
+            "The network interface could not be opened. On Linux the process needs the right CAP_NET_RAW.": "Die Netzwerkschnittstelle ließ sich nicht öffnen. Unter Linux braucht der Prozess das Recht CAP_NET_RAW.",
+            "Npcap is not installed on this system.": "Npcap ist auf diesem System nicht installiert.",
+            "The helper program could not be started or does not answer.": "Das Hilfsprogramm ließ sich nicht starten oder antwortet nicht.",
+            "This system cannot send raw Ethernet packets. Required is Symcon on Linux with PHP 8.5 or newer and the right CAP_NET_RAW, or Symcon on Windows with Npcap.": "Dieses System kann keine rohen Ethernet-Pakete senden. Nötig ist Symcon unter Linux mit PHP 8.5 oder neuer und dem Recht CAP_NET_RAW oder Symcon unter Windows mit Npcap."
+        }
+    }
+}

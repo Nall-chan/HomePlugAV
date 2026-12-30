@@ -1,0 +1,28 @@
+{
+    "translations": {
+        "de": {
+            "HomePlug AV Network": "HomePlug AV Netzwerk",
+            "Network ID": "Netz-ID",
+            "The network ID is shown in the configurator.": "Die Netz-ID zeigt der Konfigurator an.",
+            "Instance is active.": "Instanz ist aktiv.",
+            "No network ID entered.": "Keine Netz-ID eingetragen.",
+            "Number of adapters": "Anzahl Adapter",
+            "Lowest rate": "Niedrigste Rate",
+            " Mbit/s": " Mbit/s",
+            "Adapters": "Adapter",
+            "Links": "Strecken",
+            "No network": "Kein Netz",
+            "Station": "Station",
+            "Proxy coordinator": "Stellvertretender Koordinator",
+            "Coordinator": "Koordinator",
+            "Not reachable": "Nicht erreichbar",
+            "Cancel": "Abbrechen",
+            "OK": "OK",
+            "Close": "Schließen",
+            "No data yet": "Noch keine Daten",
+            "Last response: %s": "Letzte Antwort: %s",
+            "Mbit/s": "Mbit/s",
+            "No link": "Keine Verbindung"
+        }
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "id": "{F6A0D3C6-1D32-7D0B-DADB-765CB2C1A86B}",
+    "name": "HomePlug AV Configurator",
+    "type": 4,
+    "vendor": "Qualcomm Atheros",
+    "aliases": [],
+    "parentRequirements": [
+        "{3034F536-363A-D642-3FAC-245932F54A21}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{F44372CD-79A3-3BEB-56FD-AD771D3D5C1D}"
+    ],
+    "prefix": "HPAV",
+    "url": "https://github.com/Nall-chan/HomePlugAV/blob/master/HomePlug%20AV%20Configurator/README.md"
+}

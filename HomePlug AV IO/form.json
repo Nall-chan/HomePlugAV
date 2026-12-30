@@ -1,0 +1,95 @@
+{
+    "elements": [
+        {
+            "type": "Label",
+            "name": "NotSupported",
+            "visible": false,
+            "color": 16732483,
+            "caption": "This system cannot send raw Ethernet packets. Required is Symcon on Linux with PHP 8.5 or newer and the right CAP_NET_RAW, or Symcon on Windows with Npcap."
+        },
+        {
+            "type": "Select",
+            "name": "Interface",
+            "caption": "Network interface",
+            "width": "500px",
+            "options": []
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "Timeout",
+            "caption": "Wait for an answer",
+            "suffix": "ms",
+            "minimum": 100,
+            "maximum": 5000
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "Interval",
+            "caption": "Query interval",
+            "suffix": "seconds",
+            "minimum": 60,
+            "maximum": 86400
+        },
+        {
+            "type": "CheckBox",
+            "name": "Ports",
+            "caption": "Query the state of the LAN ports"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "PortInterval",
+            "caption": "Query interval of the LAN ports",
+            "suffix": "seconds",
+            "minimum": 60,
+            "maximum": 86400
+        },
+        {
+            "type": "Label",
+            "caption": "The IO instance only sends read requests to the adapters. To read the LAN ports it additionally selects the register page of the built-in switch, nothing else is written."
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Query now",
+            "onClick": "if (HPAV_Scan($id)) { echo \"OK\"; }"
+        }
+    ],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Interface is ready."
+        },
+        {
+            "code": 104,
+            "icon": "inactive",
+            "caption": "No network interface selected."
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "This system cannot send raw Ethernet packets."
+        },
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "The network interface does not exist."
+        },
+        {
+            "code": 203,
+            "icon": "error",
+            "caption": "The network interface could not be opened. On Linux the process needs the right CAP_NET_RAW."
+        },
+        {
+            "code": 204,
+            "icon": "error",
+            "caption": "Npcap is not installed on this system."
+        },
+        {
+            "code": 205,
+            "icon": "error",
+            "caption": "The helper program could not be started or does not answer."
+        }
+    ]
+}

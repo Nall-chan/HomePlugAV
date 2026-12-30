@@ -1,0 +1,16 @@
+{
+    "id": "{6E0C1B5F-0F1D-4E7B-8C55-2A9D3B7C4E22}",
+    "name": "HomePlugAV Test IO",
+    "type": 1,
+    "vendor": "",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [
+        "{F44372CD-79A3-3BEB-56FD-AD771D3D5C1D}"
+    ],
+    "implemented": [
+        "{3034F536-363A-D642-3FAC-245932F54A21}"
+    ],
+    "prefix": "HPAVTEST",
+    "url": ""
+}
