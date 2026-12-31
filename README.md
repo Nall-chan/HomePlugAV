@@ -109,6 +109,11 @@ Ein Powerline-Adapter mit Erreichbarkeit, Firmware, Rolle, Raten je Gegenstelle 
 
 ### 2. Changelog
 
+**Version 1.02:**
+
+- HomePlug AV IO: Gibt es die eingestellte Netzwerkschnittstelle nicht (z. B. nach einem Wechsel der Hardware), wird die erste vorhandene benutzt.
+- Interne Verbesserungen.
+
 **Version 1.01:**
 
 - HomePlug AV IO: Die Netzwerkschnittstelle wird an ihrer MAC-Adresse erkannt statt am Namen. Ändern sich die Namen nach einem Neustart (z. B. `eth0` und `eth1` in Docker), wird weiter die richtige benutzt. Die vorhandene Einstellung wird beim Update umgestellt. Skripte, die die Eigenschaft `Interface` setzen, müssen jetzt die MAC-Adresse übergeben.

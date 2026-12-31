@@ -67,6 +67,11 @@
             "caption": "No network interface selected."
         },
         {
+            "code": 106,
+            "icon": "inactive",
+            "caption": "The instance is in standby of a replication."
+        },
+        {
             "code": 201,
             "icon": "error",
             "caption": "This system cannot send raw Ethernet packets."

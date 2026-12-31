@@ -15,6 +15,31 @@ use HomePlugAV\Variables;
 use PHPUnit\Framework\TestCase;
 
 /**
+ * Zustand der Replikation. Die Test-Stubs kennen diese Funktionen nicht.
+ */
+class ReplicationState
+{
+    public static bool $Active = false;
+    public static int $Mode = 1;
+    public static bool $Failover = false;
+}
+
+if (!function_exists('IPS_IsReplicationActive')) {
+    function IPS_IsReplicationActive(): bool
+    {
+        return ReplicationState::$Active;
+    }
+    function IPS_GetReplicationMode(): int
+    {
+        return ReplicationState::$Mode;
+    }
+    function IPS_IsReplicationFailoverActive(): bool
+    {
+        return ReplicationState::$Failover;
+    }
+}
+
+/**
  * Instanzen mit den Symcon-Stubs: Auswertung des Abbilds, Variablen, Konfigurator, Übersetzungen.
  */
 class ModuleTest extends TestCase
@@ -27,6 +52,7 @@ class ModuleTest extends TestCase
 
     public function setUp(): void
     {
+        $this->SetReplication(false);
         IPS\Kernel::reset();
         IPS\ModuleLoader::loadLibrary(__DIR__ . '/../library.json');
         IPS\ModuleLoader::loadLibrary(__DIR__ . '/TestIO/library.json');
@@ -279,6 +305,72 @@ class ModuleTest extends TestCase
         $this->assertTrue($Check->invoke($Io, $Empty));
     }
 
+    /**
+     * Slave einer Replikation im StandBy: Status 106, keine Abfrage über Timer, Funktion oder Anfrage der Kinder.
+     */
+    public function testStandbySendsNothing(): void
+    {
+        $Id = IPS_CreateInstance(GUID::IO);
+        $Io = IPS\InstanceManager::getInstanceInterface($Id);
+        $this->SetReplication(true);
+        // Ohne Schnittstelle bleibt die Instanz auch im StandBy inaktiv
+        IPS_ApplyChanges($Id);
+        $this->assertSame(IS_INACTIVE, IPS_GetInstance($Id)['InstanceStatus']);
+        IPS_SetProperty($Id, 'Interface', '02:00:00:00:00:FF');
+        IPS_ApplyChanges($Id);
+        $this->assertSame(106, IPS_GetInstance($Id)['InstanceStatus']);
+        $this->assertStandby($Io);
+
+        // Befördert: Die Instanz verlässt den StandBy, der Status hängt vom System des Tests ab
+        $this->SetReplication(true, true);
+        IPS_ApplyChanges($Id);
+        $this->assertNotSame(106, IPS_GetInstance($Id)['InstanceStatus']);
+
+        // Zurückgestuft im Fehlerstatus, also ohne ApplyChanges: Es wird trotzdem nichts gesendet
+        (new ReflectionMethod($Io, 'SetStatus'))->invoke($Io, HomePlugAV\IOStatus::NoAnswer);
+        $this->SetReplication(true);
+        $this->assertStandby($Io);
+
+        // Gegenprobe: Als Master kommt derselbe Aufruf bis zum Mindestabstand (er verhindert, dass der Test wirklich sendet)
+        $this->SetReplication(true, true);
+        (function (): void
+        {
+            $this->LastScan = time();
+        })->call($Io);
+        $this->assertStringContainsString('queried recently', $this->Printed(fn () => $Io->Scan()));
+    }
+
+    public function testParallelReplicationIsNoStandby(): void
+    {
+        $Id = IPS_CreateInstance(GUID::IO);
+        $this->SetReplication(true);
+        ReplicationState::$Mode = 0;
+        IPS_SetProperty($Id, 'Interface', '02:00:00:00:00:FF');
+        IPS_ApplyChanges($Id);
+        $this->assertNotSame(106, IPS_GetInstance($Id)['InstanceStatus']);
+    }
+
+    /**
+     * Gibt es die eingestellte Schnittstelle nicht, wird die erste vorhandene benutzt.
+     */
+    public function testMissingInterfaceFallsBackToFirst(): void
+    {
+        $First = '02:00:00:00:00:01';
+        $Second = '02:00:00:00:00:02';
+        $Interfaces = [$First => ['Key' => 'eth0', 'Name' => 'eth0'], $Second => ['Key' => 'eth1', 'Name' => 'eth1']];
+        $this->assertSame($Second, HomePlugAV\NetworkInterfaces::Resolve($Second, $Interfaces));
+        $this->assertSame($First, HomePlugAV\NetworkInterfaces::Resolve('02:00:00:00:00:FF', $Interfaces));
+        $this->assertSame('', HomePlugAV\NetworkInterfaces::Resolve('', $Interfaces));
+        $this->assertSame('02:00:00:00:00:FF', HomePlugAV\NetworkInterfaces::Resolve('02:00:00:00:00:FF', []));
+
+        $Io = IPS_CreateInstance(GUID::IO);
+        IPS_SetProperty($Io, 'Interface', '02:00:00:00:00:FF');
+        $Used = (new ReflectionMethod(IPS\InstanceManager::getInstanceInterface($Io), 'InterfaceMac'));
+        IPS_ApplyChanges($Io);
+        $Present = array_keys(HomePlugAV\NetworkInterfaces::ByMac(HomePlugAV\NetworkInterfaces::All()));
+        $this->assertSame($Present[0] ?? '02:00:00:00:00:FF', $Used->invoke(IPS\InstanceManager::getInstanceInterface($Io)));
+    }
+
     public function testPresentationsMatchSchema(): void
     {
         $Trait = new class() {
@@ -368,6 +460,41 @@ class ModuleTest extends TestCase
             }
         }
         $this->assertTrue(true);
+    }
+
+    private function SetReplication(bool $Active, bool $Failover = false): void
+    {
+        ReplicationState::$Active = $Active;
+        ReplicationState::$Mode = 1;
+        ReplicationState::$Failover = $Failover;
+    }
+
+    private function assertStandby(object $Io): void
+    {
+        $Message = 'The instance is in standby of a replication.';
+        $this->assertSame('', $this->Printed(fn () => $Io->RequestAction('Scan', true)));
+        $this->assertSame($Message . PHP_EOL, $this->Printed(fn () => $this->assertFalse($Io->Scan())));
+        $Request = (string) json_encode([HomePlugAV\Command::Field => HomePlugAV\Command::Snapshot, HomePlugAV\Command::Mac => FakePowerline::Cellar, HomePlugAV\Command::Instance => $this->Io]);
+        $this->assertSame([HomePlugAV\Command::Error => $Message], json_decode($Io->ForwardData($Request), true));
+        $this->assertSame(0, $this->LastScan($Io));
+        $this->assertSame([], (new ReflectionMethod($Io, 'Plugs'))->invoke($Io));
+    }
+
+    /** Zeitpunkt der letzten Abfrage, 0 solange nichts gesendet wurde. */
+    private function LastScan(object $Io): int
+    {
+        return (fn (): int => $this->LastScan)->call($Io);
+    }
+
+    private function Printed(callable $Call): string
+    {
+        ob_start();
+        try {
+            $Call();
+        } finally {
+            $Text = (string) ob_get_clean();
+        }
+        return $Text;
     }
 
     /**

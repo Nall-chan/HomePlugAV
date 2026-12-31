@@ -283,6 +283,23 @@ final class NetworkInterfaces
     }
 
     /**
+     * MAC der Schnittstelle, die benutzt wird: die eingestellte, sonst die erste vorhandene. So geht es auch
+     * auf einem anderen System mit denselben Einstellungen weiter.
+     *
+     * @param string                                          $Mac        eingestellte MAC
+     * @param array<string, array{Key: string, Name: string}> $Interfaces Schnittstellen aus ByMac()
+     *
+     * @return string unverändert, wenn nichts eingestellt ist oder es keine Schnittstelle gibt
+     */
+    public static function Resolve(string $Mac, array $Interfaces): string
+    {
+        if (($Mac === '') || isset($Interfaces[$Mac])) {
+            return $Mac;
+        }
+        return (string) (array_key_first($Interfaces) ?? $Mac);
+    }
+
+    /**
      * Fasst Schnittstellen mit gleicher MAC zusammen (z. B. `eth0` und das VLAN `eth0.10`).
      * Gesendet wird über die echte Netzwerkkarte, sonst über die erste Schnittstelle.
      *

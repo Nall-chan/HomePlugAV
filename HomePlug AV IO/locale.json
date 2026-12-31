@@ -11,6 +11,7 @@
             "The network interface does not exist.": "Die Netzwerkschnittstelle gibt es nicht.",
             "The packet could not be sent.": "Das Paket konnte nicht gesendet werden.",
             "The IO instance is not active.": "Die IO-Instanz ist nicht aktiv.",
+            "The instance is in standby of a replication.": "Die Instanz ist im StandBy einer Replikation.",
             "The IO instance is busy.": "Die IO-Instanz ist beschäftigt.",
             "No powerline adapter answers. Please check the network interface.": "Kein Powerline-Adapter antwortet. Bitte die Netzwerkschnittstelle prüfen.",
             "Unknown command.": "Unbekannter Befehl.",

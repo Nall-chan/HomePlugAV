@@ -73,6 +73,8 @@ class IOProperty
  */
 class IOStatus
 {
+    /** StandBy einer Replikation. */
+    public const Standby = 106;
     public const NotSupported = 201;
     public const InterfaceMissing = 202;
     public const OpenFailed = 203;

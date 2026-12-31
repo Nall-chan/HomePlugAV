@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 eval('declare(strict_types=1);namespace HomePlugAVIO {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/DebugHelper.php') . '}');
 eval('declare(strict_types=1);namespace HomePlugAVIO {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/BufferHelper.php') . '}');
+eval('declare(strict_types=1);namespace HomePlugAVIO {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/ReplicationHelper.php') . '}');
 eval('declare(strict_types=1);namespace HomePlugAVIO {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/SemaphoreHelper.php') . '}');
 
 require_once dirname(__DIR__) . '/libs/HomePlugAVModule.php';
@@ -42,6 +43,7 @@ class HomePlugAVIO extends IPSModuleStrict
 {
     use \HomePlugAVIO\DebugHelper;
     use \HomePlugAVIO\BufferHelper;
+    use \HomePlugAVIO\ReplicationStandby;
     use \HomePlugAVIO\Semaphore;
 
     private const Lock = 'Scan';
@@ -107,6 +109,12 @@ class HomePlugAVIO extends IPSModuleStrict
         }
         $this->SetSummary(NetworkInterfaces::ByMac(NetworkInterfaces::All())[$Interface]['Name'] ?? $Interface);
         $this->SetTimerInterval(IOProperty::Scan, 0);
+        if ($this->IsReplicationStandby()) {
+            // Nichts senden und auch die Schnittstelle nicht prüfen.
+            // Beim Befördern zum Master ruft Symcon ApplyChanges für Instanzen im Status 106 auf.
+            $this->SetStatus(($Interface === '') ? IS_INACTIVE : IOStatus::Standby);
+            return;
+        }
         if (!NetworkInterfaces::IsSupported()) {
             $this->SetStatus(IOStatus::NotSupported);
             return;
@@ -172,6 +180,10 @@ class HomePlugAVIO extends IPSModuleStrict
         if ($Ident !== IOProperty::Scan) {
             return;
         }
+        if ($this->IsReplicationStandby()) {
+            // Beim Zurückstufen ruft Symcon ApplyChanges nicht für Instanzen mit Fehlerstatus auf, der Timer läuft dann noch
+            return;
+        }
         $this->SetTimerInterval(IOProperty::Scan, max(IOProperty::MinInterval, $this->ReadPropertyInteger(IOProperty::Interval)) * 1000);
         if ($this->Remaining() > 0) {
             // Innerhalb des Mindestabstands wurde bereits abgefragt (z. B. vom Konfigurator)
@@ -187,6 +199,10 @@ class HomePlugAVIO extends IPSModuleStrict
      */
     public function Scan(): bool
     {
+        if ($this->IsReplicationStandby()) {
+            echo $this->Translate('The instance is in standby of a replication.') . PHP_EOL;
+            return false;
+        }
         if (!$this->IsReady()) {
             echo $this->Translate('The IO instance is not active.') . PHP_EOL;
             return false;
@@ -210,6 +226,10 @@ class HomePlugAVIO extends IPSModuleStrict
         $Command = is_array($Data) ? (string) ($Data[Command::Field] ?? '') : '';
         if ($Command !== Command::Snapshot) {
             return (string) json_encode([Command::Error => $this->Translate('Unknown command.')]);
+        }
+        if ($this->IsReplicationStandby()) {
+            // Auch keine Anmeldung merken, das Attribut kommt vom Master
+            return (string) json_encode([Command::Error => $this->Translate('The instance is in standby of a replication.')]);
         }
         $this->RegisterPlug((string) ($Data[Command::Mac] ?? ''), (int) ($Data[Command::Instance] ?? 0));
         if (!$this->IsReady()) {
@@ -264,14 +284,19 @@ class HomePlugAVIO extends IPSModuleStrict
     }
 
     /**
-     * MAC der gewählten Schnittstelle in einheitlicher Schreibweise. Ein anderer Wert bleibt unverändert,
-     * zu ihm gibt es keine Schnittstelle.
+     * MAC der benutzten Schnittstelle in einheitlicher Schreibweise. Gibt es die gewählte nicht (z. B. auf dem
+     * Slave einer Replikation, die Einstellung kommt vom Master), ist es die erste vorhandene.
      */
     private function InterfaceMac(): string
     {
         $Value = trim($this->ReadPropertyString(IOProperty::NetworkInterface));
         $Mac = Scanner::NormalizeMac($Value);
-        return ($Mac === '') ? $Value : $Mac;
+        $Selected = ($Mac === '') ? $Value : $Mac;
+        $Used = NetworkInterfaces::Resolve($Selected, NetworkInterfaces::ByMac(NetworkInterfaces::All()));
+        if ($Used !== $Selected) {
+            $this->SendDebug('Interface', $Selected . ' missing, using ' . $Used, 0);
+        }
+        return $Used;
     }
 
     /**
